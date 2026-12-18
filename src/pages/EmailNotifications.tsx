@@ -178,6 +178,7 @@ export default function EmailNotifications() {
           'monthly_summary_active',
           'monthly_summary_mode',
           'monthly_summary_tool_config',
+          'student_discontinued_status',
           'ceo_email_setting',
         ].includes(l.notification_type)
     )

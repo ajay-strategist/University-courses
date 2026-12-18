@@ -203,8 +203,11 @@ export default function StudentRiskManagement() {
     ceoProfile?.email ||
     localStorage.getItem('uct_ceo_email') ||
     'info@thestrategist.co.in';
-  const hodEmail = targetCollege?.hod_email || '';
-  const ccRecipients = [ceoEmail, hodEmail].filter(Boolean);
+  const hodEmails = (targetCollege?.hod_email || '')
+    .split(/[;,]/)
+    .map((e) => e.trim())
+    .filter(Boolean);
+  const ccRecipients = Array.from(new Set([ceoEmail, ...hodEmails].filter(Boolean)));
 
   // Generated email preview html
   const emailHtml = useMemo(() => {

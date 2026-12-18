@@ -122,7 +122,7 @@ class DataStore {
         this.trainerLogs = JSON.parse(cTrainerLogs);
         this.trainerLogs.forEach(l => {
           if (l.notes && l.notes.startsWith('[MISSED:')) {
-            const m = l.notes.match(/^\[MISSED:([a-z_]+)\]\s*(.*)$/);
+            const m = l.notes.match(/^\[MISSED:([^\]]+)\]\s*(.*)$/);
             if (m) {
               l.log_type = 'missed';
               l.missed_reason = m[1] as MissedReason;
@@ -346,14 +346,27 @@ class DataStore {
       if (asms !== null) this.assessments = (asms || []) as Assessment[];
       if (marks !== null) this.assessmentMarks = (marks || []) as AssessmentMark[];
       if (emails !== null) this.emailConfigs = (emails || []) as UserEmailConfig[];
-      if (logs !== null) this.notificationLogs = (logs || []) as NotificationLog[];
+      if (logs !== null) {
+        this.notificationLogs = (logs || []) as NotificationLog[];
+        const stuStatusMap = new Map<string, string>();
+        for (const l of this.notificationLogs as any[]) {
+          if (l.notification_type === 'student_discontinued_status' && l.recipient_email && !stuStatusMap.has(l.recipient_email)) {
+            stuStatusMap.set(l.recipient_email, l.subject || 'active');
+          }
+        }
+        if (stuStatusMap.size > 0) {
+          this.students = this.students.map((s) =>
+            !s.status && stuStatusMap.has(s.id) ? { ...s, status: stuStatusMap.get(s.id) } : s
+          );
+        }
+      }
       if (runs !== null) this.migrationRuns = (runs || []) as MigrationRun[];
       if (mappings !== null) this.migrationMappings = (mappings || []) as MigrationMapping[];
       if (tLogs !== null) {
         const fetchedLogs = (tLogs || []).map(raw => {
           const l = raw as TrainerLog;
           if (l.notes && l.notes.startsWith('[MISSED:')) {
-            const m = l.notes.match(/^\[MISSED:([a-z_]+)\]\s*(.*)$/);
+            const m = l.notes.match(/^\[MISSED:([^\]]+)\]\s*(.*)$/);
             if (m) {
               l.log_type = 'missed';
               l.missed_reason = m[1] as MissedReason;
@@ -712,8 +725,11 @@ class DataStore {
       case 'natural_calamity':
         return 'Natural Calamity / Weather Alert';
       case 'other':
-      default:
         return 'Other / Institutional';
+      default: {
+        if (!reason) return 'Other / Institutional';
+        return reason;
+      }
     }
   }
 
@@ -721,7 +737,7 @@ class DataStore {
     if (!notes || !notes.startsWith('[MISSED:')) {
       return { isMissed: false, cleanNotes: notes || '' };
     }
-    const match = notes.match(/^\[MISSED:([a-z_]+)\]\s*(.*)$/);
+    const match = notes.match(/^\[MISSED:([^\]]+)\]\s*(.*)$/);
     if (match) {
       const reason = match[1] as MissedReason;
       return {
@@ -741,7 +757,7 @@ class DataStore {
     const isMissed = log.log_type === 'missed' || Boolean(log.missed_reason) || (Boolean(log.notes) && log.notes!.startsWith('[MISSED:'));
     let encodedNotes = log.notes;
     if (isMissed && log.missed_reason) {
-      const rawNotes = (log.notes || '').replace(/^\[MISSED:[a-z_]+\]\s*/, '').trim();
+      const rawNotes = (log.notes || '').replace(/^\[MISSED:[^\]]+\]\s*/, '').trim();
       encodedNotes = `[MISSED:${log.missed_reason}] ${rawNotes}`.trim();
     }
 
@@ -1199,6 +1215,7 @@ class DataStore {
       registered_at: student.registered_at ?? existing?.registered_at,
       linkedin_url: student.linkedin_url ?? existing?.linkedin_url,
       linkedin_post_count: student.linkedin_post_count ?? existing?.linkedin_post_count,
+      status: student.status ?? existing?.status ?? 'active',
     };
 
     const idx = this.students.findIndex(s => s.id === item.id);
@@ -1208,7 +1225,7 @@ class DataStore {
     this.saveLocalCache();
 
     try {
-      const dbPayload = {
+      const dbPayload: any = {
         id: item.id,
         batch_id: item.batch_id,
         register_no: item.register_no,
@@ -1222,9 +1239,28 @@ class DataStore {
         prior_course_knowledge: item.prior_course_knowledge || null,
         photo_url: item.photo_url || null,
         registered_at: item.registered_at || null,
+        status: item.status || 'active',
         updated_at: new Date().toISOString(),
       };
-      const { error } = await supabase.from('uct_students').upsert(dbPayload, { onConflict: 'batch_id,register_no' });
+      let { error } = await supabase.from('uct_students').upsert(dbPayload, { onConflict: 'batch_id,register_no' });
+      if (error && error.message?.toLowerCase().includes('status')) {
+        const { status: _omit, ...withoutStatus } = dbPayload;
+        const retry = await supabase.from('uct_students').upsert(withoutStatus, { onConflict: 'batch_id,register_no' });
+        error = retry.error;
+      }
+      if (student.status !== undefined) {
+        try {
+          await supabase.from('uct_notification_log').insert({
+            id: generateUUID(),
+            batch_id: item.batch_id,
+            recipient_email: item.id,
+            subject: item.status || 'active',
+            notification_type: 'student_discontinued_status',
+            status: 'sent',
+            sent_at: new Date().toISOString(),
+          });
+        } catch { /* ignore */ }
+      }
       if (error) {
         console.error('Supabase saveStudent extended error:', error.message);
         // Fallback to core columns if extended registration columns are not yet migrated in remote DB

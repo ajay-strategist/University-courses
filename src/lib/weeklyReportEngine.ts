@@ -214,7 +214,10 @@ export function buildMonthlyToolReports(
 
     const currentSem = getEffectiveSemesterForBatch(batch, dataset);
     const college = dataset.colleges.find((c) => c.id === batch.college_id);
-    const batchStudents = dataset.students.filter((s) => s.batch_id === batch.id);
+    const batchStudents = dataset.students.filter(
+      (s) => s.batch_id === batch.id && String(s.status || '').toLowerCase() !== 'discontinued'
+    );
+    const activeStudentIds = new Set(batchStudents.map((s) => s.id));
 
     // Resolve College Coordinators -> TO
     const ccMappings = dataset.batchCoordinators.filter(
@@ -271,13 +274,17 @@ export function buildMonthlyToolReports(
         toolSessionsMonth.length > 0 || toolLogsMonth.length > 0 || toolAssessmentsMonth.length > 0;
       if (!hasActivity) continue;
 
-      // CC: Assigned Trainer + Admin + CEO
+      // CC: Assigned Trainer + HOD(s) + Admin + CEO
       const trainerEmail = bc.trainer_id
         ? dataset.profiles.find((p) => p.id === bc.trainer_id)?.email?.trim()
         : undefined;
+      const hodEmails = (college?.hod_email || '')
+        .split(/[;,]/)
+        .map((e) => e.trim())
+        .filter(Boolean);
       const ccRecipients = Array.from(
         new Set(
-          [trainerEmail, ...adminEmails, ...ceoEmails].filter(
+          [trainerEmail, ...hodEmails, ...adminEmails, ...ceoEmails].filter(
             (e): e is string => !!e && !toRecipients.includes(e)
           )
         )
@@ -286,7 +293,9 @@ export function buildMonthlyToolReports(
       const calcAttPctForSessions = (sessList: Session[]): number | null => {
         if (sessList.length === 0) return null;
         const sessIds = new Set(sessList.map((s) => s.id));
-        const recs = dataset.attendance.filter((a) => sessIds.has(a.session_id));
+        const recs = dataset.attendance.filter(
+          (a) => sessIds.has(a.session_id) && activeStudentIds.has(a.student_id)
+        );
         if (recs.length === 0) return null;
         const present = recs.filter((a) => a.status === 'present' || a.status === 'late').length;
         return Math.round((present / recs.length) * 1000) / 10;
@@ -316,7 +325,9 @@ export function buildMonthlyToolReports(
 
         daySessions.forEach((sess) => {
           const hNo = Number(sess.hour_no);
-          const recs = dataset.attendance.filter((a) => a.session_id === sess.id);
+          const recs = dataset.attendance.filter(
+            (a) => a.session_id === sess.id && activeStudentIds.has(a.student_id)
+          );
           const present = recs.filter((a) => a.status === 'present' || a.status === 'late').length;
           const absent = recs.filter((a) => a.status === 'absent').length;
           const total = present + absent;
@@ -371,7 +382,9 @@ export function buildMonthlyToolReports(
       const failedStudents: FailedStudentItem[] = [];
 
       for (const asm of toolAssessmentsMonth) {
-        const marks = dataset.assessmentMarks.filter((m) => m.assessment_id === asm.id);
+        const marks = dataset.assessmentMarks.filter(
+          (m) => m.assessment_id === asm.id && activeStudentIds.has(m.student_id)
+        );
         const maxM = asm.max_mark > 0 ? asm.max_mark : 100;
         let pctSum = 0;
         let passed = 0;
@@ -1092,7 +1105,10 @@ export function buildWeeklyToolReports(
 
     const currentSem = getEffectiveSemesterForBatch(batch, dataset);
     const college = dataset.colleges.find((c) => c.id === batch.college_id);
-    const batchStudents = dataset.students.filter((s) => s.batch_id === batch.id);
+    const batchStudents = dataset.students.filter(
+      (s) => s.batch_id === batch.id && String(s.status || '').toLowerCase() !== 'discontinued'
+    );
+    const activeStudentIds = new Set(batchStudents.map((s) => s.id));
 
     // Resolve College Coordinators -> TO
     const ccMappings = dataset.batchCoordinators.filter(
@@ -1152,13 +1168,17 @@ export function buildWeeklyToolReports(
         toolSessionsWeek.length > 0 || toolLogsWeek.length > 0 || toolAssessmentsWeek.length > 0;
       if (!hasActivity) continue;
 
-      // CC: Assigned Trainer + Admin + CEO
+      // CC: Assigned Trainer + HOD(s) + Admin + CEO
       const trainerEmail = bc.trainer_id
         ? dataset.profiles.find((p) => p.id === bc.trainer_id)?.email?.trim()
         : undefined;
+      const hodEmails = (college?.hod_email || '')
+        .split(/[;,]/)
+        .map((e) => e.trim())
+        .filter(Boolean);
       const ccRecipients = Array.from(
         new Set(
-          [trainerEmail, ...adminEmails, ...ceoEmails].filter(
+          [trainerEmail, ...hodEmails, ...adminEmails, ...ceoEmails].filter(
             (e): e is string => !!e && !toRecipients.includes(e)
           )
         )
@@ -1168,7 +1188,9 @@ export function buildWeeklyToolReports(
       const calcAttPctForSessions = (sessList: Session[]): number | null => {
         if (sessList.length === 0) return null;
         const sessIds = new Set(sessList.map((s) => s.id));
-        const recs = dataset.attendance.filter((a) => sessIds.has(a.session_id));
+        const recs = dataset.attendance.filter(
+          (a) => sessIds.has(a.session_id) && activeStudentIds.has(a.student_id)
+        );
         if (recs.length === 0) return null;
         const present = recs.filter((a) => a.status === 'present' || a.status === 'late').length;
         return Math.round((present / recs.length) * 1000) / 10;
@@ -1208,7 +1230,9 @@ export function buildWeeklyToolReports(
 
         daySessions.forEach((sess) => {
           const hNo = Number(sess.hour_no);
-          const recs = dataset.attendance.filter((a) => a.session_id === sess.id);
+          const recs = dataset.attendance.filter(
+            (a) => a.session_id === sess.id && activeStudentIds.has(a.student_id)
+          );
           const present = recs.filter((a) => a.status === 'present' || a.status === 'late').length;
           const absent = recs.filter((a) => a.status === 'absent').length;
           const total = present + absent;
@@ -1266,7 +1290,9 @@ export function buildWeeklyToolReports(
       const failedStudents: FailedStudentItem[] = [];
 
       for (const asm of toolAssessmentsWeek) {
-        const marks = dataset.assessmentMarks.filter((m) => m.assessment_id === asm.id);
+        const marks = dataset.assessmentMarks.filter(
+          (m) => m.assessment_id === asm.id && activeStudentIds.has(m.student_id)
+        );
         const maxM = asm.max_mark > 0 ? asm.max_mark : 100;
         let pctSum = 0;
         let passed = 0;

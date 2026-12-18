@@ -157,7 +157,9 @@ export function calculateStudentRisks(
 
   for (const b of batches) {
     const config = customConfig || getEffectiveRiskConfig(b.id);
-    const batchStudents = store.students.filter(s => s.batch_id === b.id);
+    const batchStudents = store.students.filter(
+      s => s.batch_id === b.id && String(s.status || '').toLowerCase() !== 'discontinued'
+    );
     const batchCourses = store.batchCourses.filter(bc => {
       if (bc.batch_id !== b.id) return false;
       if (semester !== undefined && semester !== 'all') {

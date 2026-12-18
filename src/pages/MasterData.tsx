@@ -743,8 +743,8 @@ export default function MasterData() {
                 <Input type="email" value={collegeForm.contact_email || ''} onChange={(e) => setCollegeForm({ ...collegeForm, contact_email: e.target.value })} placeholder="office@college.ac.in" className="mt-1" />
               </div>
               <div>
-                <label className="text-xs font-mono font-medium text-muted-foreground">HOD / Higher Authority Email (for Risk Notifications)</label>
-                <Input type="email" value={collegeForm.hod_email || ''} onChange={(e) => setCollegeForm({ ...collegeForm, hod_email: e.target.value })} placeholder="hod.mgmt@college.ac.in" className="mt-1" />
+                <label className="text-xs font-mono font-medium text-muted-foreground">HOD / Higher Authority Emails (Weekly, Monthly &amp; Risk Reports — comma-separated)</label>
+                <Input type="text" value={collegeForm.hod_email || ''} onChange={(e) => setCollegeForm({ ...collegeForm, hod_email: e.target.value })} placeholder="hod.mgmt@college.ac.in, principal@college.ac.in" className="mt-1" />
               </div>
               <div>
                 <label className="text-xs font-mono font-medium text-muted-foreground">College Logo URL</label>

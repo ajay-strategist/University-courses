@@ -97,6 +97,16 @@ export default async function handler(req: any, res: any) {
       (l: any) => l.notification_type === 'ceo_email_setting'
     );
 
+    const stuStatusMap = new Map<string, string>();
+    for (const l of notificationLogs || []) {
+      if ((l as any).notification_type === 'student_discontinued_status' && (l as any).recipient_email && !stuStatusMap.has((l as any).recipient_email)) {
+        stuStatusMap.set((l as any).recipient_email, (l as any).subject || 'active');
+      }
+    }
+    const hydratedStudents = ((students || []) as any[]).map((s) =>
+      !s.status && stuStatusMap.has(s.id) ? { ...s, status: stuStatusMap.get(s.id) } : s
+    );
+
     const dataset: WeeklyReportDataset = {
       batches: (batches || []) as any[],
       colleges: (colleges || []) as any[],
@@ -104,7 +114,7 @@ export default async function handler(req: any, res: any) {
       batchCourses: (batchCourses || []) as any[],
       batchCoordinators: (batchCoordinators || []) as any[],
       profiles: (profiles || []) as any[],
-      students: (students || []) as any[],
+      students: hydratedStudents,
       sessions: (sessions || []) as any[],
       attendance: (attendance || []) as any[],
       assessments: (assessments || []) as any[],

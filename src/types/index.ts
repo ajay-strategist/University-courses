@@ -128,6 +128,7 @@ export interface Student {
   linkedin_url?: string;
   linkedin_post_count?: number;
   attendance_pct?: number;
+  status?: string;
 }
 
 export interface BatchCourse {
@@ -165,7 +166,7 @@ export interface Session {
   hour_no: number;
 }
 
-export type MissedReason = 'trainer_leave' | 'college_program' | 'natural_calamity' | 'other';
+export type MissedReason = 'trainer_leave' | 'college_program' | 'natural_calamity' | 'other' | (string & {});
 
 export interface TrainerLog {
   id: string;
