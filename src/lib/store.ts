@@ -1151,7 +1151,7 @@ class DataStore {
     this.saveLocalCache();
 
     try {
-      const { error } = await supabase.from('uct_batches').upsert({
+      const batchPayload: any = {
         id: item.id,
         code: item.code,
         college_id: item.college_id,
@@ -1160,10 +1160,17 @@ class DataStore {
         current_semester: item.current_semester,
         college_coordinator_id: item.college_coordinator_id && !item.college_coordinator_id.startsWith('usr-') ? item.college_coordinator_id : null,
         student_coordinator_id: item.student_coordinator_id && !item.student_coordinator_id.startsWith('usr-') ? item.student_coordinator_id : null,
+        hod_emails: item.hod_emails ?? null,
         status: item.status,
         start_date: item.start_date,
         end_date: item.end_date,
-      });
+      };
+      let { error } = await supabase.from('uct_batches').upsert(batchPayload);
+      if (error && error.message?.toLowerCase().includes('hod_emails')) {
+        const { hod_emails: _omit, ...withoutHod } = batchPayload;
+        const retry = await supabase.from('uct_batches').upsert(withoutHod);
+        error = retry.error;
+      }
       if (error) console.error('Supabase saveBatch error:', error.message);
 
       if (batch.hod_emails !== undefined) {

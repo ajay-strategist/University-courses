@@ -4,3 +4,6 @@ ALTER TABLE public.uct_students
 
 ALTER TABLE public.uct_batches
   ADD COLUMN IF NOT EXISTS hod_emails TEXT;
+
+-- Refresh PostgREST schema cache (for Supabase API)
+NOTIFY pgrst, 'reload schema';
