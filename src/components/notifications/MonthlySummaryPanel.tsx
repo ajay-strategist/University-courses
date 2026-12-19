@@ -43,8 +43,6 @@ export function MonthlySummaryPanel({ onLogCreated }: MonthlySummaryPanelProps) 
   // Derive monthRange from first day of selected month
   const monthRange = useMemo(() => getMonthRange(`${refMonth}-01`), [refMonth]);
 
-  const [hodBump, setHodBump] = useState(0);
-
   // Build reports
   const reports = useMemo(() => {
     const ceoProfile = store.profiles.find((p) => p.role === 'ceo' && p.email);
@@ -73,7 +71,6 @@ export function MonthlySummaryPanel({ onLogCreated }: MonthlySummaryPanelProps) 
     );
   }, [
     refMonth,
-    hodBump,
     store.profiles.length,
     store.batches.length,
     store.sessions.length,
@@ -85,34 +82,6 @@ export function MonthlySummaryPanel({ onLogCreated }: MonthlySummaryPanelProps) 
   const [sentKeys, setSentKeys] = useState<Record<string, boolean>>({});
   const [sendingKey, setSendingKey] = useState<string | null>(null);
   const [isSendingAll, setIsSendingAll] = useState(false);
-
-  // Batch HOD Emails (Weekly & Monthly only — excluded from Daily Attendance)
-  const [batchHodDrafts, setBatchHodDrafts] = useState<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
-    store.batches.forEach((b) => {
-      if (b.status === 'Active') map[b.id] = b.hod_emails || '';
-    });
-    return map;
-  });
-  const [savingHodBatchId, setSavingHodBatchId] = useState<string | null>(null);
-
-  const handleSaveBatchHodEmails = async (batchId: string) => {
-    const targetBatch = store.batches.find((b) => b.id === batchId);
-    if (!targetBatch) return;
-    setSavingHodBatchId(batchId);
-    try {
-      await store.saveBatch({
-        ...targetBatch,
-        hod_emails: (batchHodDrafts[batchId] || '').trim(),
-      });
-      setHodBump((n) => n + 1);
-      toast.success(`HOD emails saved for ${targetBatch.code} (Weekly & Monthly Reports only)`);
-    } catch (err: any) {
-      toast.error('Failed to save HOD emails', { description: err.message });
-    } finally {
-      setSavingHodBatchId(null);
-    }
-  };
 
   // Per-Batch & Per-Course controls
   type ToolControlConfig = { active: boolean; mode: WeeklyApprovalMode };
@@ -324,46 +293,6 @@ export function MonthlySummaryPanel({ onLogCreated }: MonthlySummaryPanelProps) 
           <strong className="text-foreground">With Approval / Without Approval (Auto)</strong> individually for each Batch &amp; Course below.
         </span>
       </div>
-
-      {/* HOD / Higher Authority Recipients (Weekly & Monthly Reports Only — No Daily Attendance) */}
-      {isAdmin && store.batches.some((b) => b.status === 'Active') && (
-        <div className="rounded-2xl border border-border bg-sunken/30 p-3.5 space-y-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-            <span className="text-xs font-mono font-bold text-foreground">
-              HOD / Higher Authority Recipients (Weekly &amp; Monthly Reports Only)
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              Excluded from Daily Attendance mails &bull; Comma-separated
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {store.batches
-              .filter((b) => b.status === 'Active')
-              .map((b) => (
-                <div key={b.id} className="flex items-center gap-2 bg-card border border-border rounded-xl px-2.5 py-1.5">
-                  <span className="text-[11px] font-mono font-bold text-primary shrink-0">{b.code}</span>
-                  <Input
-                    type="text"
-                    value={batchHodDrafts[b.id] ?? b.hod_emails ?? ''}
-                    onChange={(e) => setBatchHodDrafts((prev) => ({ ...prev, [b.id]: e.target.value }))}
-                    placeholder="hod@college.ac.in, principal@college.ac.in"
-                    className="h-7 text-xs font-mono bg-background"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={savingHodBatchId === b.id}
-                    onClick={() => handleSaveBatchHodEmails(b.id)}
-                    className="h-7 text-[11px] px-2.5 shrink-0"
-                  >
-                    {savingHodBatchId === b.id ? 'Saving...' : 'Save'}
-                  </Button>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
 
       {/* Month Selector & Bulk Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-sunken/40 p-3.5 rounded-2xl border border-border/70">
