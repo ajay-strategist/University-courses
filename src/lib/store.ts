@@ -303,7 +303,7 @@ class DataStore {
         supabase.from('uct_assessments').select('*'),
         this.fetchAllRows('uct_assessment_marks'),
         supabase.from('uct_user_email_config').select('*'),
-        supabase.from('uct_notification_log').select('*'),
+        supabase.from('uct_notification_log').select('*').order('created_at', { ascending: false }),
         supabase.from('uct_migration_runs').select('*').order('created_at', { ascending: false }),
         supabase.from('uct_migration_mappings').select('*').order('created_at', { ascending: false }),
         this.fetchAllRows('uct_trainer_logs', 'log_date', false),
@@ -347,7 +347,11 @@ class DataStore {
       if (marks !== null) this.assessmentMarks = (marks || []) as AssessmentMark[];
       if (emails !== null) this.emailConfigs = (emails || []) as UserEmailConfig[];
       if (logs !== null) {
-        this.notificationLogs = (logs || []) as NotificationLog[];
+        this.notificationLogs = ((logs || []) as any[]).sort((a, b) => {
+          const tA = new Date(a.sent_at || a.created_at || 0).getTime();
+          const tB = new Date(b.sent_at || b.created_at || 0).getTime();
+          return tB - tA;
+        }) as NotificationLog[];
         const stuStatusMap = new Map<string, string>();
         for (const l of this.notificationLogs as any[]) {
           if (l.notification_type === 'student_discontinued_status' && l.recipient_email && !stuStatusMap.has(l.recipient_email)) {
@@ -356,7 +360,9 @@ class DataStore {
         }
         if (stuStatusMap.size > 0) {
           this.students = this.students.map((s) =>
-            !s.status && stuStatusMap.has(s.id) ? { ...s, status: stuStatusMap.get(s.id) } : s
+            (!s.status || s.status === 'active') && stuStatusMap.has(s.id)
+              ? { ...s, status: stuStatusMap.get(s.id) }
+              : s
           );
         }
         const batchHodMap = new Map<string, string>();
@@ -367,7 +373,9 @@ class DataStore {
         }
         if (batchHodMap.size > 0) {
           this.batches = this.batches.map((b) =>
-            batchHodMap.has(b.id) ? { ...b, hod_emails: batchHodMap.get(b.id) } : b
+            !b.hod_emails && batchHodMap.has(b.id)
+              ? { ...b, hod_emails: batchHodMap.get(b.id) }
+              : b
           );
         }
       }
@@ -1160,15 +1168,22 @@ class DataStore {
 
       if (batch.hod_emails !== undefined) {
         try {
-          await supabase.from('uct_notification_log').insert({
+          const todayIso = new Date().toISOString().split('T')[0];
+          const hodLogEntry: any = {
             id: generateUUID(),
             batch_id: item.id,
+            session_date: todayIso,
             recipient_email: item.hod_emails || '',
+            absentee_count: 0,
             subject: item.code,
             notification_type: 'batch_hod_emails',
             status: 'sent',
             sent_at: new Date().toISOString(),
-          });
+          };
+          const { error: hodLogErr } = await supabase.from('uct_notification_log').insert(hodLogEntry);
+          if (hodLogErr) console.warn('Supabase batch_hod_emails log note:', hodLogErr.message);
+          this.notificationLogs.unshift(hodLogEntry);
+          this.saveLocalCache();
         } catch { /* ignore */ }
       }
 
@@ -1277,15 +1292,22 @@ class DataStore {
       }
       if (student.status !== undefined) {
         try {
-          await supabase.from('uct_notification_log').insert({
+          const todayIso = new Date().toISOString().split('T')[0];
+          const statusLogEntry: any = {
             id: generateUUID(),
             batch_id: item.batch_id,
+            session_date: todayIso,
             recipient_email: item.id,
+            absentee_count: 0,
             subject: item.status || 'active',
             notification_type: 'student_discontinued_status',
             status: 'sent',
             sent_at: new Date().toISOString(),
-          });
+          };
+          const { error: statusLogErr } = await supabase.from('uct_notification_log').insert(statusLogEntry);
+          if (statusLogErr) console.warn('Supabase student_discontinued_status log note:', statusLogErr.message);
+          this.notificationLogs.unshift(statusLogEntry);
+          this.saveLocalCache();
         } catch { /* ignore */ }
       }
       if (error) {

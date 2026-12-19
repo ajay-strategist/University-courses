@@ -403,17 +403,21 @@ export default function BatchDetails() {
     }
     const idx = store.students.findIndex(s => s.id === editingStudent.id);
     if (idx !== -1) {
-      await store.saveStudent({
-        ...store.students[idx],
-        register_no: studentEditForm.register_no,
-        name: studentEditForm.name,
-        class: studentEditForm.class,
-        phone: studentEditForm.phone,
-        status: studentEditForm.status,
-      });
+      try {
+        await store.saveStudent({
+          ...store.students[idx],
+          register_no: studentEditForm.register_no,
+          name: studentEditForm.name,
+          class: studentEditForm.class,
+          phone: studentEditForm.phone,
+          status: studentEditForm.status,
+        });
+        toast.success('Student details updated successfully!');
+      } catch (err: any) {
+        toast.warning('Student saved locally', { description: err?.message });
+      }
       setStudents(store.students.filter(s => s.batch_id === id));
       setShowEditStudentModal(false);
-      toast.success('Student details updated successfully!');
     }
   };
 

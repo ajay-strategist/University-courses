@@ -109,7 +109,9 @@ export default async function handler(req: any, res: any) {
       }
     }
     const hydratedStudents = ((students || []) as any[]).map((s) =>
-      !s.status && stuStatusMap.has(s.id) ? { ...s, status: stuStatusMap.get(s.id) } : s
+      (!s.status || s.status === 'active') && stuStatusMap.has(s.id)
+        ? { ...s, status: stuStatusMap.get(s.id) }
+        : s
     );
 
     const batchHodMap = new Map<string, string>();
