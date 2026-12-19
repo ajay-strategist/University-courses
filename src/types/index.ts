@@ -95,6 +95,7 @@ export interface Batch {
   student_coordinator_id?: string;
   college_coordinator_ids?: string[];
   student_coordinator_ids?: string[];
+  hod_emails?: string; // Comma-separated HOD / Higher Authority emails (Weekly & Monthly Reports only)
   status: 'Active' | 'Completed';
   start_date?: string;
   end_date?: string;

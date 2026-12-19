@@ -359,6 +359,17 @@ class DataStore {
             !s.status && stuStatusMap.has(s.id) ? { ...s, status: stuStatusMap.get(s.id) } : s
           );
         }
+        const batchHodMap = new Map<string, string>();
+        for (const l of this.notificationLogs as any[]) {
+          if (l.notification_type === 'batch_hod_emails' && l.batch_id && !batchHodMap.has(l.batch_id)) {
+            batchHodMap.set(l.batch_id, l.recipient_email || '');
+          }
+        }
+        if (batchHodMap.size > 0) {
+          this.batches = this.batches.map((b) =>
+            batchHodMap.has(b.id) ? { ...b, hod_emails: batchHodMap.get(b.id) } : b
+          );
+        }
       }
       if (runs !== null) this.migrationRuns = (runs || []) as MigrationRun[];
       if (mappings !== null) this.migrationMappings = (mappings || []) as MigrationMapping[];
@@ -1087,6 +1098,7 @@ class DataStore {
       scIds = [batch.student_coordinator_id];
     }
 
+    const existingBatch = this.batches.find(b => b.id === batch.id);
     const item: Batch = {
       id: batch.id || generateUUID(),
       code: batch.code || '',
@@ -1098,6 +1110,7 @@ class DataStore {
       student_coordinator_id: scIds[0] || undefined,
       college_coordinator_ids: ccIds,
       student_coordinator_ids: scIds,
+      hod_emails: batch.hod_emails !== undefined ? batch.hod_emails : existingBatch?.hod_emails,
       status: batch.status || 'Active',
       start_date: batch.start_date,
       end_date: batch.end_date,
@@ -1144,6 +1157,20 @@ class DataStore {
         end_date: item.end_date,
       });
       if (error) console.error('Supabase saveBatch error:', error.message);
+
+      if (batch.hod_emails !== undefined) {
+        try {
+          await supabase.from('uct_notification_log').insert({
+            id: generateUUID(),
+            batch_id: item.id,
+            recipient_email: item.hod_emails || '',
+            subject: item.code,
+            notification_type: 'batch_hod_emails',
+            status: 'sent',
+            sent_at: new Date().toISOString(),
+          });
+        } catch { /* ignore */ }
+      }
 
       // Sync uct_batch_coordinators in Supabase (with fallback if remote table is not yet migrated)
       try {

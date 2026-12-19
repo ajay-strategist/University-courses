@@ -107,8 +107,18 @@ export default async function handler(req: any, res: any) {
       !s.status && stuStatusMap.has(s.id) ? { ...s, status: stuStatusMap.get(s.id) } : s
     );
 
+    const batchHodMap = new Map<string, string>();
+    for (const l of notificationLogs || []) {
+      if ((l as any).notification_type === 'batch_hod_emails' && (l as any).batch_id && !batchHodMap.has((l as any).batch_id)) {
+        batchHodMap.set((l as any).batch_id, (l as any).recipient_email || '');
+      }
+    }
+    const hydratedBatches = ((batches || []) as any[]).map((b) =>
+      batchHodMap.has(b.id) ? { ...b, hod_emails: batchHodMap.get(b.id) } : b
+    );
+
     const dataset: WeeklyReportDataset = {
-      batches: (batches || []) as any[],
+      batches: hydratedBatches,
       colleges: (colleges || []) as any[],
       courses: (courses || []) as any[],
       batchCourses: (batchCourses || []) as any[],

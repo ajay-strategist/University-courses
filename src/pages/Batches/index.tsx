@@ -56,6 +56,7 @@ export default function BatchesGrid() {
   const firstStudentCoord = store.profiles.find(p => p.role === 'student_coordinator')?.id;
   const [collegeCoordIds, setCollegeCoordIds] = useState<string[]>(firstCollegeCoord ? [firstCollegeCoord] : []);
   const [studentCoordIds, setStudentCoordIds] = useState<string[]>(firstStudentCoord ? [firstStudentCoord] : []);
+  const [hodEmails, setHodEmails] = useState('');
   const [startDate, setStartDate] = useState('2026-01-10');
   const [endDate, setEndDate] = useState('2026-06-30');
 
@@ -68,6 +69,7 @@ export default function BatchesGrid() {
     status: 'Active' as 'Active' | 'Completed',
     college_coordinator_ids: [] as string[],
     student_coordinator_ids: [] as string[],
+    hod_emails: '',
     start_date: '',
     end_date: '',
     academic_year: '',
@@ -101,6 +103,7 @@ export default function BatchesGrid() {
         status: editForm.status,
         college_coordinator_ids: editForm.college_coordinator_ids,
         student_coordinator_ids: editForm.student_coordinator_ids,
+        hod_emails: editForm.hod_emails.trim(),
         start_date: editForm.start_date,
         end_date: editForm.end_date,
       });
@@ -129,6 +132,7 @@ export default function BatchesGrid() {
       current_semester: currentSemester,
       college_coordinator_ids: collegeCoordIds,
       student_coordinator_ids: studentCoordIds,
+      hod_emails: hodEmails.trim(),
       status: 'Active',
       start_date: startDate,
       end_date: endDate,
@@ -320,6 +324,7 @@ export default function BatchesGrid() {
                           status: batch.status,
                           college_coordinator_ids: ccIds,
                           student_coordinator_ids: scIds,
+                          hod_emails: batch.hod_emails || '',
                           start_date: batch.start_date || '',
                           end_date: batch.end_date || '',
                           academic_year: batch.academic_year || '',
@@ -430,6 +435,18 @@ export default function BatchesGrid() {
                   profiles={store.profiles}
                   helperText="Assign one or more student coordinators"
                 />
+                <div>
+                  <label className="text-xs font-mono font-medium text-muted-foreground block">
+                    HOD / Weekly &amp; Monthly Report Emails <span className="text-[11px] font-normal">(No Daily Attendance)</span>
+                  </label>
+                  <Input
+                    type="text"
+                    value={hodEmails}
+                    onChange={(e) => setHodEmails(e.target.value)}
+                    placeholder="hod@college.ac.in, principal@college.ac.in"
+                    className="mt-1 font-mono text-xs"
+                  />
+                </div>
               </div>
 
               <div>
@@ -533,6 +550,18 @@ export default function BatchesGrid() {
                   onChange={(ids) => setEditForm({ ...editForm, student_coordinator_ids: ids })}
                   profiles={store.profiles}
                 />
+                <div>
+                  <label className="font-medium text-muted-foreground block">
+                    HOD / Weekly &amp; Monthly Report Emails <span className="text-[11px] font-normal">(No Daily Attendance)</span>
+                  </label>
+                  <Input
+                    type="text"
+                    value={editForm.hod_emails}
+                    onChange={(e) => setEditForm({ ...editForm, hod_emails: e.target.value })}
+                    placeholder="hod@college.ac.in, principal@college.ac.in"
+                    className="mt-1 font-mono text-xs"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">

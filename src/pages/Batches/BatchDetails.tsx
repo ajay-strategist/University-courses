@@ -362,6 +362,7 @@ export default function BatchDetails() {
     status: batch?.status || 'Active',
     college_coordinator_ids: batch?.college_coordinator_ids || (batch?.college_coordinator_id ? [batch.college_coordinator_id] : []),
     student_coordinator_ids: batch?.student_coordinator_ids || (batch?.student_coordinator_id ? [batch.student_coordinator_id] : []),
+    hod_emails: batch?.hod_emails || '',
     start_date: batch?.start_date || '',
     end_date: batch?.end_date || '',
     academic_year: batch?.academic_year || '',
@@ -540,6 +541,7 @@ export default function BatchDetails() {
         status: editBatchForm.status as 'Active' | 'Completed',
         college_coordinator_ids: editBatchForm.college_coordinator_ids,
         student_coordinator_ids: editBatchForm.student_coordinator_ids,
+        hod_emails: editBatchForm.hod_emails.trim(),
         start_date: editBatchForm.start_date,
         end_date: editBatchForm.end_date,
       });
@@ -1630,6 +1632,7 @@ export default function BatchDetails() {
                         status: batch.status,
                         college_coordinator_ids: ccIds,
                         student_coordinator_ids: scIds,
+                        hod_emails: batch.hod_emails || '',
                         start_date: batch.start_date || '',
                         end_date: batch.end_date || '',
                         academic_year: batch.academic_year || '',
@@ -4926,6 +4929,18 @@ export default function BatchDetails() {
                   onChange={(ids) => setEditBatchForm({ ...editBatchForm, student_coordinator_ids: ids })}
                   profiles={store.profiles}
                 />
+                <div>
+                  <label className="font-medium text-muted-foreground block">
+                    HOD / Weekly &amp; Monthly Report Emails <span className="text-[11px] font-normal">(Excluded from Daily Attendance)</span>
+                  </label>
+                  <Input
+                    type="text"
+                    value={editBatchForm.hod_emails}
+                    onChange={(e) => setEditBatchForm({ ...editBatchForm, hod_emails: e.target.value })}
+                    placeholder="hod@college.ac.in, principal@college.ac.in"
+                    className="mt-1 font-mono text-xs"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">

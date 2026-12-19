@@ -278,7 +278,8 @@ export function buildMonthlyToolReports(
       const trainerEmail = bc.trainer_id
         ? dataset.profiles.find((p) => p.id === bc.trainer_id)?.email?.trim()
         : undefined;
-      const hodEmails = (college?.hod_email || '')
+      const hodEmails = [batch.hod_emails || '', college?.hod_email || '']
+        .join(',')
         .split(/[;,]/)
         .map((e) => e.trim())
         .filter(Boolean);
@@ -1172,7 +1173,8 @@ export function buildWeeklyToolReports(
       const trainerEmail = bc.trainer_id
         ? dataset.profiles.find((p) => p.id === bc.trainer_id)?.email?.trim()
         : undefined;
-      const hodEmails = (college?.hod_email || '')
+      const hodEmails = [batch.hod_emails || '', college?.hod_email || '']
+        .join(',')
         .split(/[;,]/)
         .map((e) => e.trim())
         .filter(Boolean);
